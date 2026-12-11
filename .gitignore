@@ -1,0 +1,20 @@
+# data and trained models (large; regenerate with training_scripts/)
+data/
+runs/
+
+# python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+
+# notebooks / editors
+.ipynb_checkpoints/
+.vscode/
+.idea/
+
+# personal scratch files
+playground.py

@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "splitfix"
+version = "0.1.0"
+description = "Bayesian word-boundary correction for typed text, so word-based fuzzy matching works"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "torch",
+    "transformers>=5",
+    "polars",
+]
+
+[project.optional-dependencies]
+# fuzzy matching on corrected splits (splitfix.match)
+match = ["rapidfuzz>=3"]
+# extra dependencies for training_scripts/ (not part of the package)
+train = ["huggingface_hub"]
+
+[project.scripts]
+splitfix = "splitfix.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
