@@ -47,7 +47,7 @@ class Config:
     intermediate_size: int = 768
     dropout: float = 0.0
     # optimisation
-    epochs: int = 3
+    epochs: int = 20
     batch_size: int = 512
     lr: float = 1e-3
     weight_decay: float = 0.01
@@ -55,7 +55,7 @@ class Config:
     grad_clip: float = 1.0
     bf16: bool = True
     compile: bool = False
-    num_workers: int = 4
+    num_workers: int = 2
     # logging
     log_every: int = 500
     eval_every: int = 5_000

@@ -20,9 +20,6 @@ def main(argv: list[str] | None = None) -> None:
         if args.explain:
             splitter.explain(name)
             continue
-        if r is None:
-            print(f"  {name:25s} -> (rejected)")
-            continue
         alts = ", ".join(f"{c.split} ({c.prob:.3f})" for c in r.candidates[1:])
         print(f"{'*' if r.changed else ' '} {name:25s} -> {r.split:28s} next: {alts}")
 

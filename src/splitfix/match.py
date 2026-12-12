@@ -8,7 +8,7 @@ are split differently:
 
 Each name is split by the BayesianSplitter, every pair of plausible
 segmentations (prob >= min_prob, plus the split as typed) is scored, and the
-best score wins. Names `normalize.transform` rejects (digits, brackets, ...)
+best score wins. Names that normalise to nothing (e.g. only digits or symbols)
 are scored on the raw strings with rapidfuzz's default processing instead.
 
     from splitfix.match import Matcher, token_ratio
@@ -38,7 +38,7 @@ class Match:
     """The best-scoring pair of segmentations for two names."""
 
     score: float
-    split_a: str  # the segmentation of the first name that gave `score` (raw name if rejected)
+    split_a: str  # the segmentation of the first name that gave `score` (raw name if it normalised to nothing)
     split_b: str
 
 
@@ -63,11 +63,11 @@ class Matcher:
         self.scorer = scorer
         self.min_prob, self.k, self.include_input = min_prob, k, include_input
 
-    def _split_many(self, names: list[str]) -> list[SplitResult | None]:
+    def _split_many(self, names: list[str]) -> list[SplitResult]:
         return self.splitter.split_many(names, k=self.k, min_prob=self.min_prob, include_input=self.include_input)
 
-    def _best(self, a: str, b: str, ra: SplitResult | None, rb: SplitResult | None) -> Match:
-        if ra is None or rb is None:
+    def _best(self, a: str, b: str, ra: SplitResult, rb: SplitResult) -> Match:
+        if not ra.text or not rb.text:
             return Match(self.scorer(a, b, processor=utils.default_process), a, b)
         return max(
             (Match(self.scorer(p.split, q.split), p.split, q.split) for p in ra.candidates for q in rb.candidates),

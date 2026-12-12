@@ -119,7 +119,7 @@ class BayesianSplitter:
         k: int | None = None,
         min_prob: float | None = None,
         include_input: bool = True,
-    ) -> list[SplitResult | None]:
+    ) -> list[SplitResult]:
         """Split a list of raw names, with the most probable segmentations in .candidates.
 
         .candidates holds the top k, or those with prob >= min_prob, or with both
@@ -128,20 +128,22 @@ class BayesianSplitter:
         segmentation the user typed, whatever its probability: it is added (in
         probability order) on top of the k / min_prob limits if they left it out.
 
-        None for names `normalize.transform` rejects (digits, brackets, quotes, ...)
-        or that have fewer than 2 characters.
+        Every name gets a result. Names that normalise to fewer than 2 characters
+        have no positions to decide, so they skip the model and come back as a
+        single word (possibly empty).
         """
         if k is None and min_prob is None:
             k = 5
         prepared = [transform(n) for n in names]
-        valid = [(i, *r) for i, r in enumerate(prepared) if r is not None]
-        probs = self.model_probs([t for _, t, _ in valid]) if valid else []
+        need_model = [t for t, _ in prepared if len(t) >= 2]
+        model_out = iter(self.model_probs(need_model) if need_model else [])
 
-        results: list[SplitResult | None] = [None] * len(names)
-        for (i, text, obs), m in zip(valid, probs):
+        results: list[SplitResult] = []
+        for i, (text, obs) in enumerate(prepared):
+            m = next(model_out) if len(text) >= 2 else []
             observed = [int(c) for c in obs]
             post = [self.posterior(p, o) for p, o in zip(m, observed)]
-            results[i] = SplitResult(
+            results.append(SplitResult(
                 name=names[i],
                 text=text,
                 observed=observed,
@@ -149,7 +151,7 @@ class BayesianSplitter:
                 posterior=post,
                 threshold=self.threshold,
                 candidates=self._candidates(text, post, observed, k, min_prob, include_input),
-            )
+            ))
         return results
 
     @staticmethod
@@ -167,11 +169,11 @@ class BayesianSplitter:
         k: int | None = None,
         min_prob: float | None = None,
         include_input: bool = True,
-    ) -> SplitResult | None:
+    ) -> SplitResult:
         """Split one raw name; see split_many."""
         return self.split_many([name], k, min_prob, include_input)[0]
 
-    def explain(self, name: str, show: bool = True) -> pl.DataFrame | None:
+    def explain(self, name: str, show: bool = True) -> pl.DataFrame:
         """Per-position breakdown of the calculation, in odds form:
 
             posterior odds = prior odds (model)  x  likelihood ratio (typed input)
@@ -184,10 +186,6 @@ class BayesianSplitter:
         model's odds overcome that factor.
         """
         r = self.split(name)
-        if r is None:
-            if show:
-                print(f"{name!r}: rejected by transform()")
-            return None
         lr = {1: (1 - self.p_miss) / self.p_spurious, 0: self.p_miss / (1 - self.p_spurious)}
         rows = []
         for i, (m, o, post, b) in enumerate(zip(r.model_probs, r.observed, r.posterior, r.breaks)):

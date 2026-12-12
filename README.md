@@ -1,17 +1,30 @@
 # splitfix
 
-*A Bayesian word-boundary correction library, running on character-transformers*
+*A library that fixes incorrect word splits for improved fuzzy matching*
+
+This library is a simple bayesian wrapper around the splitfix character-transformer models (which can be found here). It's designed to repair erroneous word boundaries in a query or target string that's being fuzzy-matched.
+
+Using splitfix is very simple:
+
+```python
+from splitfix import BayesianSplitter
+
+MODEL = 'reubenjpitts/splitfix_basic_latin'
+
+splitter = BayesianSplitter(MODEL)
+print(splitter.split("JeanPierre Dupont").split)   # 'jean pierre dupont'
+```
 
 
-Bayesian word-boundary correction: work out where the word breaks in typed
-text should be, using a model and the breaks the person typed, so that
-word-based matching works. The model available today is trained on person
-names, which is where the examples below come from; other kinds of text only
-need their own model.
 
-**Fuzzy name matching is only as good as the words you feed it.**
+## 1. The split splitfix fixes
 
-Try this:
+A lot of fuzzy-matching is word-based and strong
+
+. No matter how clever or optimized your algorithm,
+
+
+A good fuzzy
 
 ```python
 from rapidfuzz import fuzz

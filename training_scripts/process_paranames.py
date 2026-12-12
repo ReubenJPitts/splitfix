@@ -13,7 +13,7 @@ The split is by `text`: a text that occurs with different labels
 ("Aaron DeLoach" / "Aaron de Loach" -> "aarondeloach") lands entirely in one
 split, so the test set never contains a string the model saw in training.
 
-Normalisation (what counts as a break, what is folded, dropped or rejected)
+Normalisation (what counts as a break, what is folded or dropped)
 lives in the package, splitfix.normalize, so the training data and
 inference always use the same `transform`.
 """
@@ -24,7 +24,7 @@ import polars as pl
 
 from splitfix.normalize import transform
 
-SRC = "data/paranames_per.parquet"
+SRC = "data/paranames_all.parquet"
 TRAIN = "data/train.parquet"
 TEST = "data/test.parquet"
 TEST_SIZE = 1_000_000
@@ -33,7 +33,8 @@ SEED = 0
 
 def main() -> tuple[pl.DataFrame, pl.DataFrame]:
     names = pl.read_parquet(SRC)["name"].to_list()
-    rows = [(n, *r) for n in names if (r := transform(n)) is not None]
+    # transform never rejects; names under 2 chars have no labels to learn from
+    rows = [(n, *r) for n in names if len((r := transform(n))[0]) >= 2]
     print(f"{len(names)} names -> {len(rows)} kept")
     df = pl.DataFrame(rows, schema=["name", "text", "labels"], orient="row")
     del names, rows

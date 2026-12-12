@@ -47,11 +47,15 @@ Neutralised:
     there they are part of the spelling (й is not и; an Indic vowel sign is
     a vowel). No transliteration: script is preserved.
 
-Rejected (`transform` returns None):
-  - Anything else: digits ("14th Earl of Mar"), quotes and brackets around
-    nicknames ('George "Mojo" Buford', "[Mark]"), and junk ("K-the-I???",
-    "C%1o G%1n&1", "Hassan||"). That's well under 1% of names and mostly noise.
-  - Names that end up shorter than 2 characters.
+Everything else is removed silently too (no break): digits ("14th Earl of
+Mar"), quotes and brackets around nicknames ('George "Mojo" Buford', "[Mark]")
+and junk ("K-the-I???", "C%1o G%1n&1", "Hassan||"). That's well under 1% of
+names and mostly noise.
+
+`transform` never rejects a name: every input gives a (text, labels) pair.
+Names that end up shorter than 2 characters (including empty ones) have no
+positions between characters, so their labels are "" and there is nothing for
+the model to do.
 """
 
 import unicodedata as ud
@@ -75,8 +79,8 @@ def fold(ch: str) -> str | None:
     return _fold_cache[ch]
 
 
-def transform(name: str) -> tuple[str, str] | None:
-    """Normalise a raw name to (text, labels), or None if the name is rejected.
+def transform(name: str) -> tuple[str, str]:
+    """Normalise a raw name to (text, labels); len(labels) == max(len(text) - 1, 0).
 
     >>> transform("José-María Gómez")
     ('josemariagomez', '0001000010000')
@@ -107,9 +111,6 @@ def transform(name: str) -> tuple[str, str] | None:
                     labels.append("1" if pending_break else "0")
                     pending_break = False
                 out.append(c)
-            continue
-        return None  # digit, bracket, quote, symbol: reject the name
+        # anything else (digit, bracket, quote, symbol): drop silently
 
-    if len(out) < 2:
-        return None
     return "".join(out), "".join(labels)

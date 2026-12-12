@@ -14,9 +14,6 @@ names = [
     # "James Erskine, 14th Earl",
 ]
 for r in splitter.split_many(names):
-    if r is None:
-        print("rejected")
-        continue
     flag = "*" if r.changed else " "
     alts = ", ".join(f"{c.split} ({c.prob:.3f})" for c in r.candidates[1:3])
     print(f"{flag} {r.name:25s} -> {r.split:28s} next: {alts}")

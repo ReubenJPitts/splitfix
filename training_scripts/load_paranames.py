@@ -11,7 +11,7 @@ import os
 import polars as pl
 from huggingface_hub import hf_hub_download
 
-OUT = "data/paranames_per.parquet"
+OUT = "data/paranames_all.parquet"
 
 
 def load_person_names() -> pl.DataFrame:
@@ -24,7 +24,7 @@ def load_person_names() -> pl.DataFrame:
     names = (
         pl.scan_parquet(path)
         .select("wikidata_id", "name", "type")  # column projection
-        .filter(pl.col("type") == "PER")  # predicate pushdown
+        # .filter(pl.col("type") == "PER")  # predicate pushdown
         .unique(subset="wikidata_id", keep="first", maintain_order=True)
         .select("name")
         .collect(engine="streaming")
